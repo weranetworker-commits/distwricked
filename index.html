@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Distwricked is a global disease knowledge platform for discovering disease information and classification records.">
+  <title>Distwricked | Global Disease Knowledge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="#home" aria-label="Distwricked home"><span class="brand-mark">D</span><span>Distwricked<span class="brand-dot">.</span></span></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+      <nav class="main-nav" id="mainNav">
+        <a href="#articles">Articles</a>
+        <a href="#search">Search Engine</a>
+        <a href="#database">Database</a>
+      </nav>
+      <a class="nav-cta" href="#search">Explore diseases <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-glow glow-one"></div><div class="hero-glow glow-two"></div>
+      <div class="container hero-inner">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> GLOBAL DISEASE KNOWLEDGE</div>
+        <h1>Understand diseases.<br><span>Discover knowledge.</span></h1>
+        <p class="hero-copy">Explore disease information and classification records through one connected knowledge platform.</p>
+        <form class="hero-search" id="heroSearchForm">
+          <span class="search-symbol" aria-hidden="true">⌕</span>
+          <input id="heroSearchInput" type="search" placeholder="Search a disease, condition or ICD-11 code" autocomplete="off" aria-label="Search diseases">
+          <button type="submit">Search <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="search-hint">Try <button class="text-button" data-search="malaria">Malaria</button>, <button class="text-button" data-search="tuberculosis">Tuberculosis</button> or <button class="text-button" data-search="1D00">1D00</button></div>
+        <div class="hero-note"><span class="note-icon">i</span> Educational information only. Not a substitute for professional medical advice.</div>
+      </div>
+      <div class="hero-bottom-line"></div>
+    </section>
+
+    <section class="search-section section-pad" id="search">
+      <div class="container">
+        <div class="section-heading">
+          <div><div class="eyebrow dark-eyebrow">01 / SEARCH ENGINE</div><h2>Find what you're looking for.</h2></div>
+          <p>Search across disease names, classification codes and available records.</p>
+        </div>
+        <div class="search-panel">
+          <div class="search-panel-input"><span aria-hidden="true">⌕</span><input id="mainSearchInput" type="search" placeholder="Enter a disease name or ICD-11 code..." aria-label="Search the disease catalogue"></div>
+          <button class="primary-button" id="clearSearch" type="button">Clear</button>
+        </div>
+        <div class="result-meta"><span id="resultCount">Showing featured records</span><span class="demo-label">WHO ICD-11 MMS · 2025</span></div>
+        <div class="results-grid" id="searchResults" aria-live="polite"></div>
+        <div class="empty-state" id="emptyState" hidden><div class="empty-icon">⌕</div><h3>No matching records</h3><p>Try another disease name, spelling or classification code.</p></div>
+      </div>
+    </section>
+
+    <section class="articles-section section-pad" id="articles">
+      <div class="container">
+        <div class="section-heading">
+          <div><div class="eyebrow dark-eyebrow">02 / ARTICLES</div><h2>Explore disease knowledge.</h2></div>
+          <p>Clear, structured educational articles designed to help readers understand health conditions.</p>
+        </div>
+        <div class="article-feature">
+          <div class="feature-art"><div class="feature-orbit orbit-a"></div><div class="feature-orbit orbit-b"></div><div class="feature-cross">+</div><div class="feature-caption">DISTWRICKED<br><strong>KNOWLEDGE SERIES</strong></div></div>
+          <div class="feature-content">
+            <div class="article-tag">FEATURED TOPIC</div>
+            <h3>Understanding infectious diseases</h3>
+            <p>Explore how infectious diseases are described, classified and studied. Disease articles will connect readers to relevant classification records and carefully referenced information.</p>
+            <a href="#search" class="inline-link" data-search-link="infectious">Explore the catalogue <span>→</span></a>
+          </div>
+        </div>
+        <div class="article-cards" id="articleCards"></div>
+        <p class="content-note">Article previews in this starter build are illustrative. Full medical articles require research, reliable references and appropriate medical review before publication.</p>
+      </div>
+    </section>
+
+    <section class="database-section section-pad" id="database">
+      <div class="container">
+        <div class="section-heading">
+          <div><div class="eyebrow dark-eyebrow">03 / DATABASE</div><h2>A structured view of disease records.</h2></div>
+          <p>Explore the WHO ICD-11 classification hierarchy, including categories, blocks and chapters.</p>
+        <div class="database-layout">
+          <aside class="database-sidebar">
+            <div class="sidebar-label">BROWSE RECORDS</div>
+            <button class="filter-button active" data-filter="all">
+  <span class="filter-dot"></span> All records
+  <span class="filter-count" id="allCount">36,782</span>
+</button>
+
+<button class="filter-button" data-filter="category">
+  <span class="filter-dot teal"></span> Categories
+</button>
+
+<button class="filter-button" data-filter="block">
+  <span class="filter-dot purple"></span> Blocks
+</button>
+
+<button class="filter-button" data-filter="chapter">
+  <span class="filter-dot"></span> Chapters
+</button>
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-label">DATA SOURCE</div>
+            <p class="sidebar-description">Explore 36,782 classification records from the WHO ICD-11 MMS 2025 release.</p>
+          </aside>
+          <div class="database-table-wrap">
+            <div class="table-top"><div><strong>Classification records</strong><span>Sample catalogue</span></div><span class="table-count" id="databaseCount">05 RECORDS</span></div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+  <tr>
+    <th>CLASSIFICATION TITLE</th>
+    <th>CODE</th>
+    <th>TYPE</th>
+    <th>ACTION</th>
+  </tr>
+</thead>
+                <tbody id="databaseRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="database-disclaimer">
+  <span>i</span>
+  <p>
+    <strong>Data note:</strong>
+    Classification records are sourced from the WHO ICD-11 MMS 2025 release.
+    These records represent a classification system, not complete medical
+    articles or treatment recommendations. Distwricked articles provide
+    separate educational explanations supported by reliable references.
+  </p>
+</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <a class="brand footer-brand" href="#home"><span class="brand-mark">D</span><span>Distwricked<span class="brand-dot">.</span></span></a>
+      <p>A connected platform for discovering disease information and classification knowledge.</p>
+      <div class="footer-links"><a href="#articles">Articles</a><a href="#search">Search Engine</a><a href="#database">Database</a></div>
+    </div>
+    <div class="container footer-bottom"><span>© <span id="year"></span> Distwricked. All rights reserved.</span><span>Educational information · Not medical advice</span></div>
+  </footer>
+
+  <dialog class="record-dialog" id="recordDialog">
+    <button class="dialog-close" id="dialogClose" aria-label="Close">×</button>
+    <div class="dialog-kicker">DISTWRICKED DATABASE RECORD</div>
+    <div id="dialogContent"></div>
+  </dialog>
+</body>
+</html>
