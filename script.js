@@ -1,29 +1,12 @@
 
 // DISTWRICKED — Supabase-powered WHO ICD-11 database
-// Uses the public read-only access policy configured in Supabase.
+// Includes CMS-powered published articles and anonymous search analytics.
 
 const PAGE_SIZE = 50;
 const SEARCH_LIMIT = 12;
 const RELEASE_VERSION = "2025-01";
 
-const articlePreviews = [
-  {
-    number: "01",
-    title: "Infectious diseases",
-    description: "An introduction to diseases caused by infectious agents and how they are classified."
-  },
-  {
-    number: "02",
-    title: "Understanding disease classification",
-    description: "Learn how structured classification systems organise health conditions."
-  },
-  {
-    number: "03",
-    title: "Using medical information responsibly",
-    description: "Understand the importance of evidence, references and professional medical guidance."
-  }
-];
-
+// SUPABASE CONNECTION
 const supabaseClient = (() => {
   if (!window.supabase?.createClient) {
     console.error("Supabase library did not load.");
@@ -45,6 +28,7 @@ const supabaseClient = (() => {
   );
 })();
 
+// PAGE ELEMENTS
 const searchResults = document.getElementById("searchResults");
 const resultCount = document.getElementById("resultCount");
 const emptyState = document.getElementById("emptyState");
@@ -59,8 +43,10 @@ let activeFilter = "all";
 let currentDatabasePage = 0;
 let searchRequestNumber = 0;
 let searchDebounce;
+
 const recordCache = new Map();
 
+// GENERAL HELPERS
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -111,7 +97,6 @@ function applyClassFilter(query) {
 }
 
 function cleanSearchTerm(value) {
-  // Remove characters that can interfere with Supabase .or() syntax.
   return String(value || "")
     .trim()
     .replace(/[(),.%'"\\]/g, " ")
@@ -125,6 +110,7 @@ function rememberRecords(records) {
   });
 }
 
+// SEARCH MESSAGES
 function showSearchMessage(message) {
   if (searchResults) {
     searchResults.innerHTML = "";
@@ -137,10 +123,15 @@ function showSearchMessage(message) {
   }
 }
 
+// SEARCH RESULTS
 function renderSearchCards(records) {
   if (!searchResults) return;
 
   rememberRecords(records);
+
+  if (emptyState) {
+    emptyState.hidden = true;
+  }
 
   searchResults.innerHTML = records.map(record => `
     <article
@@ -170,12 +161,16 @@ function renderSearchCards(records) {
   `).join("");
 
   searchResults.hidden = records.length === 0;
+
   bindRecordOpeners(searchResults);
 }
 
 async function renderSearch(query = "") {
   if (!supabaseClient) {
-    showSearchMessage("Database connection is not configured. Check supabase-config.js.");
+    showSearchMessage(
+      "Database connection is not configured. Check supabase-config.js."
+    );
+
     setStatus(resultCount, "Database connection unavailable");
     return;
   }
@@ -194,11 +189,14 @@ async function renderSearch(query = "") {
   let request = supabaseClient
     .from("icd11_records")
     .select(
-  "id, title, display_title, code, class_kind, chapter_no, block_id, depth_in_kind, is_residual, is_leaf, primary_tabulation, release_version",
-  { count: "exact" }
-)
+      "id, title, display_title, code, class_kind, chapter_no, block_id, depth_in_kind, is_residual, is_leaf, primary_tabulation, release_version",
+      { count: "exact" }
+    )
     .eq("release_version", RELEASE_VERSION)
-    .order("display_title", { ascending: true, nullsFirst: false })
+    .order("display_title", {
+      ascending: true,
+      nullsFirst: false
+    })
     .limit(SEARCH_LIMIT);
 
   request = applyClassFilter(request);
@@ -215,45 +213,41 @@ async function renderSearch(query = "") {
 
   if (error) {
     console.error("Search error:", error);
-    showSearchMessage("We couldn't retrieve search results. Please try again.");
+
+    showSearchMessage(
+      "We couldn't retrieve search results. Please try again."
+    );
+
     setStatus(resultCount, "Search unavailable");
     return;
   }
 
- const records = data || [];
+  const records = data || [];
+  const normalizedTerm = term.toLowerCase().trim();
 
-const normalizedTerm = term.toLowerCase().trim();
+  const rankedRecords = [...records].sort((a, b) => {
+    function score(record) {
+      const name = displayTitle(record).toLowerCase().trim();
+      const code = String(record.code || "").toLowerCase().trim();
 
-const rankedRecords = [...records].sort((a, b) => {
-  function score(record) {
-    const name = displayTitle(record).toLowerCase().trim();
-    const code = String(record.code || "").toLowerCase().trim();
+      if (name === normalizedTerm || code === normalizedTerm) return 1;
+      if (name.startsWith(normalizedTerm)) return 2;
+      if (code.startsWith(normalizedTerm)) return 3;
+      if (name.includes(normalizedTerm)) return 4;
+      if (code.includes(normalizedTerm)) return 5;
 
-    // Exact disease-name or code match
-    if (name === normalizedTerm || code === normalizedTerm) return 1;
+      return 6;
+    }
 
-    // Disease name begins with the search
-    if (name.startsWith(normalizedTerm)) return 2;
+    return score(a) - score(b);
+  });
 
-    // Code begins with the search
-    if (code.startsWith(normalizedTerm)) return 3;
-
-    // Name contains the search
-    if (name.includes(normalizedTerm)) return 4;
-
-    // Code contains the search
-    if (code.includes(normalizedTerm)) return 5;
-
-    return 6;
-  }
-
-  return score(a) - score(b);
-});
-
-renderSearchCards(rankedRecords);
+  renderSearchCards(rankedRecords);
 
   if (records.length === 0) {
-    showSearchMessage("No matching WHO ICD-11 records found. Try another search.");
+    showSearchMessage(
+      "No matching WHO ICD-11 records found. Try another search."
+    );
   } else if (term) {
     setStatus(
       resultCount,
@@ -267,6 +261,7 @@ renderSearchCards(rankedRecords);
   }
 }
 
+// DATABASE PAGINATION
 function ensurePaginationElement() {
   let pagination = document.getElementById("databasePagination");
 
@@ -278,6 +273,7 @@ function ensurePaginationElement() {
       pagination.id = "databasePagination";
       pagination.className = "database-pagination";
       pagination.setAttribute("aria-label", "Database pagination");
+
       tableWrap.appendChild(pagination);
     }
   }
@@ -290,6 +286,7 @@ function renderPagination(totalRecords) {
   if (!pagination) return;
 
   const totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
+
   const firstRecord = totalRecords === 0
     ? 0
     : currentDatabasePage * PAGE_SIZE + 1;
@@ -341,26 +338,32 @@ function renderPagination(totalRecords) {
     });
 }
 
+// WHO ICD-11 DATABASE
 async function renderDatabase() {
   if (!supabaseClient || !databaseRows) {
     if (databaseRows) {
       databaseRows.innerHTML = `
-        <tr><td colspan="4">Database connection is not configured.</td></tr>
+        <tr>
+          <td colspan="4">Database connection is not configured.</td>
+        </tr>
       `;
     }
+
     return;
   }
 
   databaseRows.innerHTML = `
-    <tr><td colspan="4">Loading WHO classification records...</td></tr>
+    <tr>
+      <td colspan="4">Loading WHO classification records...</td>
+    </tr>
   `;
 
   let request = supabaseClient
     .from("icd11_records")
     .select(
-  "id, title, display_title, code, class_kind, chapter_no, block_id, depth_in_kind, is_residual, is_leaf, primary_tabulation, release_version",
-  { count: "exact" }
-)
+      "id, title, display_title, code, class_kind, chapter_no, block_id, depth_in_kind, is_residual, is_leaf, primary_tabulation, release_version",
+      { count: "exact" }
+    )
     .eq("release_version", RELEASE_VERSION)
     .order("title", { ascending: true })
     .range(
@@ -374,11 +377,18 @@ async function renderDatabase() {
 
   if (error) {
     console.error("Database loading error:", error);
+
     databaseRows.innerHTML = `
-      <tr><td colspan="4">Unable to load records. Please refresh and try again.</td></tr>
+      <tr>
+        <td colspan="4">
+          Unable to load records. Please refresh and try again.
+        </td>
+      </tr>
     `;
+
     setStatus(databaseCount, "Database unavailable");
     renderPagination(0);
+
     return;
   }
 
@@ -390,8 +400,15 @@ async function renderDatabase() {
   databaseRows.innerHTML = records.map(record => `
     <tr>
       <td>${escapeHTML(displayTitle(record))}</td>
-      <td><span class="table-code">${escapeHTML(record.code || "—")}</span></td>
+
+      <td>
+        <span class="table-code">
+          ${escapeHTML(record.code || "—")}
+        </span>
+      </td>
+
       <td>${escapeHTML(typeLabel(record.class_kind))}</td>
+
       <td>
         <button
           type="button"
@@ -406,7 +423,11 @@ async function renderDatabase() {
 
   if (records.length === 0) {
     databaseRows.innerHTML = `
-      <tr><td colspan="4">No records found in this classification type.</td></tr>
+      <tr>
+        <td colspan="4">
+          No records found in this classification type.
+        </td>
+      </tr>
     `;
   }
 
@@ -416,6 +437,7 @@ async function renderDatabase() {
   );
 
   const allCount = document.getElementById("allCount");
+
   if (allCount && activeFilter === "all") {
     allCount.textContent = totalRecords.toLocaleString();
   }
@@ -424,6 +446,7 @@ async function renderDatabase() {
   bindRecordOpeners(databaseRows);
 }
 
+// DATABASE RECORD DETAILS
 function bindRecordOpeners(container) {
   container.querySelectorAll("[data-record]").forEach(element => {
     if (element.dataset.bound === "true") return;
@@ -446,13 +469,20 @@ function bindRecordOpeners(container) {
 }
 
 function detailValue(value) {
-  if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (value === null || value === undefined || value === "") {
+    return "—";
+  }
+
+  if (typeof value === "boolean") {
+    return value ? "Yes" : "No";
+  }
+
   return String(value);
 }
 
 function openRecord(id) {
   const record = recordCache.get(String(id));
+
   if (!record || !dialog || !dialogContent) return;
 
   dialogContent.innerHTML = `
@@ -463,15 +493,50 @@ function openRecord(id) {
     </span>
 
     <div class="record-detail-list">
-      <p><strong>Official WHO title:</strong> ${escapeHTML(detailValue(record.title))}</p>
-      <p><strong>Classification type:</strong> ${escapeHTML(typeLabel(record.class_kind))}</p>
-      <p><strong>Chapter:</strong> ${escapeHTML(detailValue(record.chapter_no))}</p>
-      <p><strong>Block ID:</strong> ${escapeHTML(detailValue(record.block_id))}</p>
-      <p><strong>Depth in hierarchy:</strong> ${escapeHTML(detailValue(record.depth_in_kind))}</p>
-      <p><strong>Residual category:</strong> ${escapeHTML(detailValue(record.is_residual))}</p>
-      <p><strong>Leaf record:</strong> ${escapeHTML(detailValue(record.is_leaf))}</p>
-      <p><strong>Primary tabulation:</strong> ${escapeHTML(detailValue(record.primary_tabulation))}</p>
-      <p><strong>WHO release:</strong> ${escapeHTML(detailValue(record.release_version))}</p>
+      <p>
+        <strong>Official WHO title:</strong>
+        ${escapeHTML(detailValue(record.title))}
+      </p>
+
+      <p>
+        <strong>Classification type:</strong>
+        ${escapeHTML(typeLabel(record.class_kind))}
+      </p>
+
+      <p>
+        <strong>Chapter:</strong>
+        ${escapeHTML(detailValue(record.chapter_no))}
+      </p>
+
+      <p>
+        <strong>Block ID:</strong>
+        ${escapeHTML(detailValue(record.block_id))}
+      </p>
+
+      <p>
+        <strong>Depth in hierarchy:</strong>
+        ${escapeHTML(detailValue(record.depth_in_kind))}
+      </p>
+
+      <p>
+        <strong>Residual category:</strong>
+        ${escapeHTML(detailValue(record.is_residual))}
+      </p>
+
+      <p>
+        <strong>Leaf record:</strong>
+        ${escapeHTML(detailValue(record.is_leaf))}
+      </p>
+
+      <p>
+        <strong>Primary tabulation:</strong>
+        ${escapeHTML(detailValue(record.primary_tabulation))}
+      </p>
+
+      <p>
+        <strong>WHO release:</strong>
+        ${escapeHTML(detailValue(record.release_version))}
+      </p>
     </div>
 
     <p>
@@ -485,9 +550,11 @@ function openRecord(id) {
   }
 }
 
+// SEARCH ACTION
 function runSearch(value) {
   activeFilter = "all";
   currentDatabasePage = 0;
+
   updateFilterButtons();
 
   if (mainSearchInput) mainSearchInput.value = value;
@@ -499,44 +566,140 @@ function runSearch(value) {
     ?.scrollIntoView({ behavior: "smooth" });
 }
 
-function renderArticleCards() {
+// CMS-POWERED PUBLISHED ARTICLES
+async function renderArticleCards() {
   const articleContainer = document.getElementById("articleCards");
+
   if (!articleContainer) return;
 
-  articleContainer.innerHTML = articlePreviews.map(item => `
-    <article class="article-card">
-      <div class="article-number">${escapeHTML(item.number)} / KNOWLEDGE</div>
-      <h3>${escapeHTML(item.title)}</h3>
-      <p>${escapeHTML(item.description)}</p>
-      <button
-        class="article-read-btn"
-        type="button"
-        data-article="${escapeHTML(item.number)}"
-      >
-        Read Article →
-      </button>
-    </article>
-  `).join("");
+  if (!supabaseClient) {
+    articleContainer.textContent =
+      "Articles are temporarily unavailable.";
 
-  articleContainer.querySelectorAll("[data-article]").forEach(button => {
-    button.addEventListener("click", () => {
-      openArticle(button.dataset.article);
-    });
+    return;
+  }
+
+  articleContainer.textContent = "Loading published articles...";
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("cms_articles")
+      .select(`
+        title,
+        slug,
+        category,
+        summary,
+        thumbnail_url,
+        thumbnail_alt,
+        updated_at
+      `)
+      .eq("status", "published")
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.error("CMS articles loading error:", error);
+
+      articleContainer.textContent =
+        "Unable to load articles. Please try again later.";
+
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      articleContainer.textContent =
+        "No published articles available yet.";
+
+      return;
+    }
+
+    articleContainer.innerHTML = data.map((item, index) => {
+      let thumbnail = "";
+
+      if (item.thumbnail_url) {
+        try {
+          const imageURL = new URL(item.thumbnail_url);
+
+          if (imageURL.protocol === "https:") {
+            thumbnail = `
+              <img
+                class="article-thumbnail"
+                src="${escapeHTML(imageURL.href)}"
+                alt="${escapeHTML(
+                  item.thumbnail_alt || item.title || "Article image"
+                )}"
+                loading="lazy"
+              >
+            `;
+          }
+        } catch {
+          console.warn("Invalid article thumbnail URL.");
+        }
+      }
+
+      const articleTitle = escapeHTML(
+        item.title || "Untitled article"
+      );
+
+      const articleCategory = escapeHTML(
+        item.category || "KNOWLEDGE"
+      );
+
+      const articleSummary = escapeHTML(
+        item.summary || ""
+      );
+
+      const articleLink = item.slug
+        ? `article.html?slug=${encodeURIComponent(item.slug)}`
+        : "#articles";
+
+      return `
+        <article class="article-card">
+
+          ${thumbnail}
+
+          <div class="article-number">
+            ${String(index + 1).padStart(2, "0")} / ${articleCategory}
+          </div>
+
+          <h3>${articleTitle}</h3>
+
+          <p>${articleSummary}</p>
+
+          <a
+            class="article-read-btn"
+            href="${articleLink}"
+          >
+            Read Article →
+          </a>
+
+        </article>
+      `;
+    }).join("");
+
+    // Hide broken thumbnails without affecting article cards.
+    articleContainer.querySelectorAll(".article-thumbnail")
+      .forEach(image => {
+        image.addEventListener("error", () => {
+          image.hidden = true;
+        }, { once: true });
+      });
+
+  } catch (error) {
+    console.error("Unexpected CMS article error:", error);
+
+    articleContainer.textContent =
+      "Unable to load articles. Please try again later.";
+  }
+}
+
+// HERO SEARCH FORM
+document.getElementById("heroSearchForm")
+  ?.addEventListener("submit", event => {
+    event.preventDefault();
+    runSearch(heroSearchInput?.value || "");
   });
-}
 
-function openArticle(articleNumber) {
-  window.location.href =
-    `article.html?article=${encodeURIComponent(articleNumber)}`;
-}
-
-// Hero search form
-document.getElementById("heroSearchForm")?.addEventListener("submit", event => {
-  event.preventDefault();
-  runSearch(heroSearchInput?.value || "");
-});
-
-// Main search field — debounce requests while the user types.
+// MAIN SEARCH FIELD
 mainSearchInput?.addEventListener("input", () => {
   clearTimeout(searchDebounce);
 
@@ -545,77 +708,91 @@ mainSearchInput?.addEventListener("input", () => {
   }, 300);
 });
 
-// Clear search
-document.getElementById("clearSearch")?.addEventListener("click", () => {
-  if (mainSearchInput) mainSearchInput.value = "";
-  if (heroSearchInput) heroSearchInput.value = "";
+// CLEAR SEARCH
+document.getElementById("clearSearch")
+  ?.addEventListener("click", () => {
+    if (mainSearchInput) mainSearchInput.value = "";
+    if (heroSearchInput) heroSearchInput.value = "";
 
-  activeFilter = "all";
-  currentDatabasePage = 0;
-  updateFilterButtons();
+    activeFilter = "all";
+    currentDatabasePage = 0;
 
-  renderSearch("");
-  renderDatabase();
-  mainSearchInput?.focus();
-});
+    updateFilterButtons();
 
-// Search hint buttons
+    renderSearch("");
+    renderDatabase();
+
+    mainSearchInput?.focus();
+  });
+
+// SEARCH HINT BUTTONS
 document.querySelectorAll("[data-search]").forEach(button => {
   button.addEventListener("click", () => {
     runSearch(button.dataset.search);
   });
 });
 
-// Database classification filters
+// DATABASE CLASSIFICATION FILTERS
 getFilterButtons().forEach(button => {
   button.addEventListener("click", () => {
     activeFilter = button.dataset.filter || "all";
     currentDatabasePage = 0;
 
     updateFilterButtons();
+
     renderSearch(mainSearchInput?.value || "");
     renderDatabase();
   });
 });
 
-// Optional article/search links already present in the page
+// OPTIONAL SEARCH LINKS
 document.querySelectorAll("[data-search-link]").forEach(link => {
   link.addEventListener("click", () => {
     runSearch(link.dataset.searchLink || "");
   });
 });
 
-// Record dialog
-document.getElementById("dialogClose")?.addEventListener("click", () => {
-  dialog?.close();
-});
+// RECORD DIALOG
+document.getElementById("dialogClose")
+  ?.addEventListener("click", () => {
+    dialog?.close();
+  });
 
 dialog?.addEventListener("click", event => {
-  if (event.target === dialog) dialog.close();
+  if (event.target === dialog) {
+    dialog.close();
+  }
 });
 
-// Mobile navigation
-document.getElementById("menuToggle")?.addEventListener("click", () => {
-  const nav = document.getElementById("mainNav");
-  const toggle = document.getElementById("menuToggle");
+// MOBILE NAVIGATION
+document.getElementById("menuToggle")
+  ?.addEventListener("click", () => {
+    const nav = document.getElementById("mainNav");
+    const toggle = document.getElementById("menuToggle");
 
-  if (!nav || !toggle) return;
+    if (!nav || !toggle) return;
 
-  const expanded = nav.classList.toggle("open");
-  toggle.setAttribute("aria-expanded", String(expanded));
-});
+    const expanded = nav.classList.toggle("open");
+
+    toggle.setAttribute("aria-expanded", String(expanded));
+  });
 
 document.querySelectorAll("#mainNav a").forEach(link => {
   link.addEventListener("click", () => {
-    document.getElementById("mainNav")?.classList.remove("open");
+    document.getElementById("mainNav")
+      ?.classList.remove("open");
+
     document.getElementById("menuToggle")
       ?.setAttribute("aria-expanded", "false");
   });
 });
 
-// Initial page setup
+// INITIAL PAGE SETUP
 const yearElement = document.getElementById("year");
-if (yearElement) yearElement.textContent = new Date().getFullYear();
+
+if (yearElement) {
+  yearElement.textContent = new Date().getFullYear();
+}
 
 renderArticleCards();
 renderSearch("");
