@@ -4,39 +4,98 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Explore reliable disease and medical knowledge on Distwricked.">
+
+  <meta name="description" id="pageDescription"
+        content="Explore reliable disease and medical knowledge on Distwricked.">
+
+  <meta name="robots" content="index, follow">
+
   <title>Article | Distwricked</title>
+
   <link rel="stylesheet" href="style.css">
+
   <style>
     .reading-page {
       max-width: 900px;
       margin: 70px auto;
       padding: 0 24px 80px;
     }
+
     .reading-label {
       color: #168b83;
       font-weight: 700;
       letter-spacing: 2px;
       font-size: 12px;
     }
+
     .reading-page h1 {
       font-size: clamp(34px, 6vw, 54px);
       line-height: 1.15;
       margin: 18px 0;
     }
+
     .reading-meta {
       color: #718096;
       margin-bottom: 35px;
     }
+
+    .reading-thumbnail {
+      display: block;
+      width: 100%;
+      max-height: 480px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-bottom: 35px;
+    }
+
     .reading-content {
       font-size: 17px;
       line-height: 1.9;
       color: #344054;
+      overflow-wrap: anywhere;
     }
+
+    .reading-content p {
+      margin: 0 0 22px;
+    }
+
     .reading-content h2 {
-      margin-top: 38px;
+      margin: 38px 0 16px;
+      color: #102b3f;
+      font-size: 25px;
+      line-height: 1.4;
+    }
+
+    .reading-content h3 {
+      margin: 28px 0 12px;
+      color: #102b3f;
+      font-size: 21px;
+    }
+
+    .reading-content ul,
+    .reading-content ol {
+      padding-left: 28px;
+      margin: 15px 0 25px;
+    }
+
+    .reading-content li {
+      margin-bottom: 10px;
+    }
+
+    .reading-content strong {
       color: #102b3f;
     }
+
+    .reading-content a {
+      color: #168b83;
+    }
+
+    .reading-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+    }
+
     .back-link {
       display: inline-block;
       margin-bottom: 35px;
@@ -44,6 +103,7 @@
       text-decoration: none;
       font-weight: 700;
     }
+
     .article-warning {
       padding: 16px;
       background: #eef7f6;
@@ -51,13 +111,22 @@
       margin-top: 35px;
       font-size: 14px;
     }
+
+    .article-error {
+      padding: 25px;
+      background: #f6f8fb;
+      border-radius: 10px;
+      color: #536273;
+    }
   </style>
 </head>
+
 <body>
 
 <header class="site-header">
   <div class="container header-inner">
     <a href="index.html" class="logo">D<span>istwricked.</span></a>
+
     <nav class="main-nav">
       <a href="index.html#articles">Articles</a>
       <a href="index.html#search">Search Engine</a>
@@ -67,101 +136,186 @@
 </header>
 
 <main class="reading-page">
-  <a href="index.html#articles" class="back-link">← Back to Articles</a>
 
-  <div class="reading-label">DISTWRICKED KNOWLEDGE</div>
+  <a href="index.html#articles" class="back-link">
+    ← Back to Articles
+  </a>
+
+  <div class="reading-label" id="articleCategory">
+    DISTWRICKED KNOWLEDGE
+  </div>
+
   <h1 id="articleTitle">Loading article...</h1>
-  <div class="reading-meta">Distwricked Editorial · Educational information</div>
 
-  <article class="reading-content" id="articleContent"></article>
+  <div class="reading-meta" id="articleMeta">
+    Distwricked Editorial · Educational information
+  </div>
+
+  <img
+    id="articleThumbnail"
+    class="reading-thumbnail"
+    alt=""
+    hidden
+  >
+
+  <article class="reading-content" id="articleContent">
+    <p>Please wait while the article loads.</p>
+  </article>
 
   <div class="article-warning">
     <strong>Medical information notice:</strong>
     This article is for educational purposes only. It does not replace
-    professional medical advice, diagnosis or treatment. Content must be
-    checked against reliable medical sources before publication.
+    professional medical advice, diagnosis or treatment.
   </div>
+
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="analytics.js" defer></script>
+
 <script>
-const articles = {
-  "01": {
-    title: "Infectious diseases",
-    content: `
-      <p>Infectious diseases are illnesses caused by organisms such as bacteria,
-      viruses, fungi and parasites. They can affect different parts of the
-      human body and vary in severity.</p>
+(async function loadArticle() {
+  const titleElement = document.getElementById("articleTitle");
+  const contentElement = document.getElementById("articleContent");
+  const categoryElement = document.getElementById("articleCategory");
+  const metaElement = document.getElementById("articleMeta");
+  const thumbnailElement = document.getElementById("articleThumbnail");
+  const descriptionElement = document.getElementById("pageDescription");
 
-      <h2>How infectious diseases occur</h2>
-      <p>Infection occurs when a disease-causing organism enters the body,
-      survives and multiplies. The resulting illness depends on the organism,
-      the affected body system and the person's immune response.</p>
+  function showError(message) {
+    titleElement.textContent = "Article unavailable";
+    contentElement.replaceChildren();
 
-      <h2>How infections spread</h2>
-      <p>Transmission can occur through contaminated food or water, respiratory
-      particles, direct contact, infected animals or vectors such as mosquitoes.</p>
+    const paragraph = document.createElement("p");
+    paragraph.className = "article-error";
+    paragraph.textContent = message;
 
-      <h2>Prevention</h2>
-      <p>Prevention measures vary by disease and may include vaccination,
-      sanitation, safe food handling, hand hygiene and appropriate vector control.</p>
-    `
-  },
-  "02": {
-    title: "Understanding disease classification",
-    content: `
-      <p>Disease classification is the systematic organisation of diseases
-      and health conditions into standardised groups.</p>
-
-      <h2>Why classification matters</h2>
-      <p>Standardised classification helps healthcare professionals,
-      researchers and health systems communicate consistently, organise
-      information and analyse health data.</p>
-
-      <h2>ICD-11</h2>
-      <p>The International Classification of Diseases, Eleventh Revision,
-      is developed by the World Health Organization. It provides a common
-      framework for recording and reporting diseases and health conditions.</p>
-
-      <h2>Classification and disease knowledge</h2>
-      <p>A classification code identifies a record within a system.
-      A detailed medical article provides additional explanation and
-      references about the condition.</p>
-    `
-  },
-  "03": {
-    title: "Using medical information responsibly",
-    content: `
-      <p>Medical information should be accurate, understandable, current
-      and supported by trustworthy evidence.</p>
-
-      <h2>Check the source</h2>
-      <p>Look for information from recognised public health organisations,
-      medical institutions and peer-reviewed research.</p>
-
-      <h2>Understand the limitations</h2>
-      <p>General medical information cannot account for every individual's
-      circumstances. Diagnosis and treatment decisions require appropriate
-      clinical assessment.</p>
-
-      <h2>References and updates</h2>
-      <p>Responsible medical publishing identifies its sources and makes
-      clear when information was reviewed or updated.</p>
-    `
+    contentElement.appendChild(paragraph);
   }
-};
 
-const params = new URLSearchParams(window.location.search);
-const article = articles[params.get("article")];
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get("slug");
 
-if (article) {
-  document.title = article.title + " | Distwricked";
-  document.getElementById("articleTitle").textContent = article.title;
-  document.getElementById("articleContent").innerHTML = article.content;
-} else {
-  document.getElementById("articleTitle").textContent = "Article not found";
+  if (!slug || slug.length > 200) {
+    showError("The requested article could not be found.");
+    return;
+  }
+
+  if (
+    !window.supabase?.createClient ||
+    !window.DISTWRICKED_SUPABASE_URL ||
+    !window.DISTWRICKED_SUPABASE_PUBLISHABLE_KEY
+  ) {
+    showError("The article service is temporarily unavailable.");
+    return;
+  }
+
+  const client = window.supabase.createClient(
+    window.DISTWRICKED_SUPABASE_URL,
+    window.DISTWRICKED_SUPABASE_PUBLISHABLE_KEY
+  );
+
+  const { data, error } = await client
+    .from("cms_articles")
+    .select(`
+      title,
+      slug,
+      category,
+      summary,
+      content,
+      thumbnail_url,
+      thumbnail_alt,
+      updated_at
+    `)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (error) {
+    console.error("Article loading error:", error);
+    showError("We couldn't load this article. Please try again later.");
+    return;
+  }
+
+  if (!data) {
+    showError("This article does not exist or has not been published.");
+    return;
+  }
+
+  const title = data.title || "Untitled article";
+
+  titleElement.textContent = title;
+  document.title = title + " | Distwricked";
+
+  categoryElement.textContent =
+    data.category || "DISTWRICKED KNOWLEDGE";
+
+  descriptionElement.content =
+    String(data.summary || "Explore disease and medical knowledge on Distwricked.")
+      .slice(0, 300);
+
+  if (data.updated_at) {
+    const date = new Date(data.updated_at);
+
+    metaElement.textContent = Number.isNaN(date.getTime())
+      ? "Distwricked Editorial · Educational information"
+      : "Distwricked Editorial · Updated " +
+        date.toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        });
+  }
+
+  if (data.thumbnail_url) {
+    try {
+      const imageURL = new URL(data.thumbnail_url);
+
+      if (imageURL.protocol === "https:") {
+        thumbnailElement.src = imageURL.href;
+        thumbnailElement.alt =
+          data.thumbnail_alt || title + " image";
+        thumbnailElement.hidden = false;
+
+        thumbnailElement.addEventListener("error", () => {
+          thumbnailElement.hidden = true;
+        }, { once: true });
+      }
+    } catch {
+      console.warn("Invalid article thumbnail URL.");
+    }
+  }
+
+  const markdown = String(
+    data.content || "No article content available."
+  );
+
+  if (window.marked?.parse && window.DOMPurify?.sanitize) {
+    const parsedHTML = window.marked.parse(markdown, {
+      gfm: true,
+      breaks: false
+    });
+
+    contentElement.innerHTML = window.DOMPurify.sanitize(parsedHTML, {
+      USE_PROFILES: { html: true }
+    });
+  } else {
+    // Safe fallback: display plain text rather than unsafe HTML.
+    contentElement.textContent = markdown;
+  }
+
+})().catch(error => {
+  console.error("Unexpected article error:", error);
+
+  document.getElementById("articleTitle").textContent =
+    "Article unavailable";
+
   document.getElementById("articleContent").textContent =
-    "The requested article could not be found.";
-}
+    "Something went wrong while loading this article. Please try again later.";
+});
 </script>
 
 </body>
