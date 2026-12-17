@@ -7,6 +7,8 @@
 
   <meta name="description" content="Distwricked is a global disease knowledge platform for discovering disease information, educational articles and WHO ICD-11 classification records.">
 
+  <meta name="theme-color" content="#ffffff">
+
   <title>Distwricked | Global Disease Knowledge</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +26,6 @@
 
 <body>
 
-  <!-- HEADER -->
   <header class="site-header">
     <div class="container nav-wrap">
 
@@ -38,6 +39,7 @@
         id="menuToggle"
         aria-label="Toggle navigation"
         aria-expanded="false"
+        type="button"
       >
         <span></span>
         <span></span>
@@ -59,8 +61,8 @@
 
   <main id="home">
 
-    <!-- HERO -->
-    <section class="hero">
+    <!-- HERO: THE ONLY SEARCH BAR -->
+    <section class="hero" id="search">
 
       <div class="hero-glow glow-one"></div>
       <div class="hero-glow glow-two"></div>
@@ -102,10 +104,10 @@
 
         <div class="search-hint">
           Try
-          <button class="text-button" data-search="malaria">Malaria</button>,
-          <button class="text-button" data-search="tuberculosis">Tuberculosis</button>
+          <button class="text-button" type="button" data-search="malaria">Malaria</button>,
+          <button class="text-button" type="button" data-search="tuberculosis">Tuberculosis</button>
           or
-          <button class="text-button" data-search="1D00">1D00</button>
+          <button class="text-button" type="button" data-search="1D00">1D00</button>
         </div>
 
         <div class="hero-note">
@@ -119,52 +121,35 @@
 
     </section>
 
-    <!-- SEARCH ENGINE -->
-    <section class="search-section section-pad" id="search">
+    <!-- SEARCH RESULTS: HIDDEN UNTIL SEARCH -->
+    <section
+      class="search-section search-results-section"
+      id="searchResultsArea"
+      hidden
+    >
 
       <div class="container">
 
         <div class="section-heading">
 
           <div>
-            <div class="eyebrow dark-eyebrow">01 / SEARCH ENGINE</div>
-            <h2>Find what you're looking for.</h2>
+            <div class="eyebrow dark-eyebrow">
+              SEARCH ENGINE / WHO ICD-11
+            </div>
+            <h2>Search results.</h2>
           </div>
 
           <p>
-            Search across disease names, classification codes
-            and available records.
+            Matching disease names, classification codes and
+            available WHO ICD-11 records.
           </p>
-
-        </div>
-
-        <div class="search-panel">
-
-          <div class="search-panel-input">
-            <span aria-hidden="true">⌕</span>
-
-            <input
-              id="mainSearchInput"
-              type="search"
-              placeholder="Enter a disease name or ICD-11 code..."
-              aria-label="Search the disease catalogue"
-            >
-          </div>
-
-          <button
-            class="primary-button"
-            id="clearSearch"
-            type="button"
-          >
-            Clear
-          </button>
 
         </div>
 
         <div class="result-meta">
 
-          <span id="resultCount">
-            Loading WHO ICD-11 records...
+          <span id="resultCount" aria-live="polite">
+            Searching...
           </span>
 
           <span class="demo-label">
@@ -187,11 +172,19 @@
           </p>
         </div>
 
+        <button
+          class="clear-results-button"
+          id="clearSearch"
+          type="button"
+        >
+          Clear search results
+        </button>
+
       </div>
 
     </section>
 
-    <!-- CMS-POWERED ARTICLES -->
+    <!-- PUBLISHED ARTICLES -->
     <section class="articles-section section-pad" id="articles">
 
       <div class="container">
@@ -199,7 +192,9 @@
         <div class="section-heading">
 
           <div>
-            <div class="eyebrow dark-eyebrow">02 / ARTICLES</div>
+            <div class="eyebrow dark-eyebrow">
+              01 / ARTICLES
+            </div>
             <h2>Explore disease knowledge.</h2>
           </div>
 
@@ -210,10 +205,6 @@
 
         </div>
 
-        <!--
-          Articles are retrieved directly from Supabase.
-          Only articles with status = published are displayed.
-        -->
         <div
           class="article-cards"
           id="articleCards"
@@ -234,7 +225,9 @@
         <div class="section-heading">
 
           <div>
-            <div class="eyebrow dark-eyebrow">03 / DATABASE</div>
+            <div class="eyebrow dark-eyebrow">
+              02 / DATABASE
+            </div>
             <h2>A structured view of disease records.</h2>
           </div>
 
@@ -247,28 +240,43 @@
 
         <div class="database-layout">
 
-          <!-- DATABASE FILTERS -->
           <aside class="database-sidebar">
 
             <div class="sidebar-label">BROWSE RECORDS</div>
 
-            <button class="filter-button active" data-filter="all">
+            <button
+              class="filter-button active"
+              data-filter="all"
+              type="button"
+            >
               <span class="filter-dot"></span>
               All records
               <span class="filter-count" id="allCount">36,782</span>
             </button>
 
-            <button class="filter-button" data-filter="category">
+            <button
+              class="filter-button"
+              data-filter="category"
+              type="button"
+            >
               <span class="filter-dot teal"></span>
               Categories
             </button>
 
-            <button class="filter-button" data-filter="block">
+            <button
+              class="filter-button"
+              data-filter="block"
+              type="button"
+            >
               <span class="filter-dot purple"></span>
               Blocks
             </button>
 
-            <button class="filter-button" data-filter="chapter">
+            <button
+              class="filter-button"
+              data-filter="chapter"
+              type="button"
+            >
               <span class="filter-dot"></span>
               Chapters
             </button>
@@ -284,7 +292,6 @@
 
           </aside>
 
-          <!-- DATABASE TABLE -->
           <div class="database-table-wrap">
 
             <div class="table-top">
@@ -329,7 +336,6 @@
 
         </div>
 
-        <!-- DATABASE DISCLAIMER -->
         <div class="database-disclaimer">
 
           <span>i</span>
@@ -388,13 +394,14 @@
 
   </footer>
 
-  <!-- ICD-11 RECORD DIALOG -->
+  <!-- DATABASE RECORD DETAILS -->
   <dialog class="record-dialog" id="recordDialog">
 
     <button
       class="dialog-close"
       id="dialogClose"
       aria-label="Close"
+      type="button"
     >
       ×
     </button>
