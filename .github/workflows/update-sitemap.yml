@@ -1,0 +1,83 @@
+
+name: Update Distwricked Sitemap
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  update-sitemap:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate sitemap
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from urllib.parse import quote
+
+          base = "https://weranetworker-commits.github.io/distwricked/"
+          api = os.environ["SUPABASE_URL"].rstrip("/")
+          key = os.environ["SUPABASE_KEY"]
+
+          request = urllib.request.Request(
+              api + "/rest/v1/cms_articles?select=slug,updated_at&status=eq.published&order=updated_at.desc",
+              headers={
+                  "apikey": key,
+                  "Authorization": "Bearer " + key
+              }
+          )
+
+          with urllib.request.urlopen(request) as response:
+              articles = json.loads(response.read())
+
+          namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+          ET.register_namespace("", namespace)
+          root = ET.Element("{" + namespace + "}urlset")
+
+          def add_url(url, lastmod=None):
+              item = ET.SubElement(root, "{" + namespace + "}url")
+              ET.SubElement(item, "{" + namespace + "}loc").text = url
+              if lastmod:
+                  ET.SubElement(item, "{" + namespace + "}lastmod").text = lastmod[:10]
+
+          add_url(base)
+
+          for article in articles:
+              slug = quote(article["slug"], safe="-")
+              add_url(
+                  base + "article.html?slug=" + slug,
+                  article.get("updated_at")
+              )
+
+          ET.ElementTree(root).write(
+              "sitemap.xml",
+              encoding="UTF-8",
+              xml_declaration=True
+          )
+
+          print("Sitemap generated with", len(articles), "published articles.")
+          PY
+
+      - name: Commit updated sitemap
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml
+          git diff --cached --quiet || (
+            git commit -m "Automatically update sitemap"
+            git push
+          )
