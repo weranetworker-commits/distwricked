@@ -32,7 +32,7 @@ const supabaseClient = (() => {
 const searchResults = document.getElementById("searchResults");
 const resultCount = document.getElementById("resultCount");
 const emptyState = document.getElementById("emptyState");
-const mainSearchInput = document.getElementById("mainSearchInput");
+const mainSearchInput = document.getElementById("heroSearchInput");
 const heroSearchInput = document.getElementById("heroSearchInput");
 const databaseRows = document.getElementById("databaseRows");
 const databaseCount = document.getElementById("databaseCount");
