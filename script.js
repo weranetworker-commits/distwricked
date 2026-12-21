@@ -560,12 +560,19 @@ function runSearch(value) {
   if (mainSearchInput) mainSearchInput.value = value;
   if (heroSearchInput) heroSearchInput.value = value;
 
+  const resultsArea = document.getElementById("searchResultsArea");
+
+  if (resultsArea) {
+    resultsArea.hidden = false;
+  }
+
   renderSearch(value);
 
-  document.getElementById("search")
-    ?.scrollIntoView({ behavior: "smooth" });
+  resultsArea?.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
-
 // CMS-POWERED PUBLISHED ARTICLES
 async function renderArticleCards() {
   const articleContainer = document.getElementById("articleCards");
