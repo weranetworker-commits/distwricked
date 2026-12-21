@@ -14,117 +14,299 @@
 
   <link rel="stylesheet" href="style.css">
 
-  <style>
-    .reading-page {
-      max-width: 900px;
-      margin: 70px auto;
-      padding: 0 24px 80px;
-    }
+ 
+<style>
+  /* ARTICLE READING PAGE */
+  .reading-page {
+    width: min(900px, calc(100% - 40px));
+    max-width: 100%;
+    margin: 60px auto;
+    padding: 0 0 70px;
+    box-sizing: border-box;
+  }
 
-    .reading-label {
-      color: #168b83;
-      font-weight: 700;
-      letter-spacing: 2px;
-      font-size: 12px;
+  .reading-label {
+    color: #168b83;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  .reading-page h1 {
+    font-size: clamp(30px, 5vw, 52px);
+    line-height: 1.16;
+    letter-spacing: -1.2px;
+    margin: 16px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .reading-meta {
+    color: #718096;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 30px;
+  }
+
+  .reading-thumbnail {
+    display: block;
+    width: 100%;
+    max-height: 460px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-bottom: 32px;
+  }
+
+  .reading-content {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    font-size: 17px;
+    line-height: 1.85;
+    color: #344054;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .reading-content p {
+    margin: 0 0 22px;
+  }
+
+  .reading-content h2 {
+    margin: 38px 0 15px;
+    color: #102b3f;
+    font-size: 26px;
+    line-height: 1.35;
+  }
+
+  .reading-content h3 {
+    margin: 28px 0 12px;
+    color: #102b3f;
+    font-size: 21px;
+    line-height: 1.4;
+  }
+
+  .reading-content ul,
+  .reading-content ol {
+    padding-left: 26px;
+    margin: 15px 0 25px;
+  }
+
+  .reading-content li {
+    margin-bottom: 10px;
+  }
+
+  .reading-content strong {
+    color: #102b3f;
+  }
+
+  .reading-content a {
+    color: #168b83;
+    overflow-wrap: anywhere;
+  }
+
+  .reading-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    margin: 25px 0;
+  }
+
+  .reading-content table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 30px;
+    color: #168b83;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .back-link:hover {
+    text-decoration: underline;
+  }
+
+  .article-warning {
+    padding: 16px;
+    background: #eef7f6;
+    border-radius: 10px;
+    margin-top: 35px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .article-error {
+    padding: 22px;
+    background: #f6f8fb;
+    border-radius: 10px;
+    color: #536273;
+    line-height: 1.6;
+  }
+
+  /* ARTICLE PAGE HEADER */
+  .header-inner {
+    width: min(1160px, calc(100% - 48px));
+    min-height: 76px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    color: #142b3a;
+    font-size: 23px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .logo span {
+    color: #087f83;
+  }
+
+  /* TABLET */
+  @media (max-width: 800px) {
+    .reading-page {
+      margin-top: 42px;
     }
 
     .reading-page h1 {
-      font-size: clamp(34px, 6vw, 54px);
-      line-height: 1.15;
-      margin: 18px 0;
-    }
-
-    .reading-meta {
-      color: #718096;
-      margin-bottom: 35px;
-    }
-
-    .reading-thumbnail {
-      display: block;
-      width: 100%;
-      max-height: 480px;
-      object-fit: cover;
-      border-radius: 14px;
-      margin-bottom: 35px;
+      font-size: clamp(30px, 5.5vw, 42px);
     }
 
     .reading-content {
-      font-size: 17px;
-      line-height: 1.9;
-      color: #344054;
-      overflow-wrap: anywhere;
+      font-size: 16px;
+      line-height: 1.8;
+    }
+  }
+
+  /* MOBILE */
+  @media (max-width: 560px) {
+    .header-inner {
+      width: calc(100% - 32px);
+      min-height: auto;
+      padding: 16px 0;
+      gap: 12px;
+    }
+
+    .logo {
+      font-size: 21px;
+    }
+
+    /* Keep article navigation accessible on mobile */
+    .header-inner .main-nav {
+      display: flex !important;
+      position: static;
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 10px 18px;
+      padding: 10px 0 2px;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .header-inner .main-nav a {
+      font-size: 12px;
+    }
+
+    .reading-page {
+      width: calc(100% - 36px);
+      margin: 30px auto;
+      padding-bottom: 45px;
+    }
+
+    .reading-page h1 {
+      font-size: 32px;
+      line-height: 1.2;
+      letter-spacing: -0.7px;
+      margin: 13px 0;
+    }
+
+    .reading-label {
+      font-size: 11px;
+      letter-spacing: 1.2px;
+    }
+
+    .reading-meta {
+      font-size: 13px;
+      margin-bottom: 22px;
+    }
+
+    .reading-thumbnail {
+      max-height: 260px;
+      aspect-ratio: 16 / 10;
+      border-radius: 9px;
+      margin-bottom: 25px;
+    }
+
+    .reading-content {
+      font-size: 15px;
+      line-height: 1.8;
     }
 
     .reading-content p {
-      margin: 0 0 22px;
+      margin-bottom: 19px;
     }
 
     .reading-content h2 {
-      margin: 38px 0 16px;
-      color: #102b3f;
-      font-size: 25px;
+      font-size: 22px;
       line-height: 1.4;
+      margin: 30px 0 12px;
     }
 
     .reading-content h3 {
-      margin: 28px 0 12px;
-      color: #102b3f;
-      font-size: 21px;
+      font-size: 19px;
+      margin: 24px 0 10px;
     }
 
     .reading-content ul,
     .reading-content ol {
-      padding-left: 28px;
-      margin: 15px 0 25px;
-    }
-
-    .reading-content li {
-      margin-bottom: 10px;
-    }
-
-    .reading-content strong {
-      color: #102b3f;
-    }
-
-    .reading-content a {
-      color: #168b83;
-    }
-
-    .reading-content img {
-      max-width: 100%;
-      height: auto;
-      border-radius: 10px;
+      padding-left: 22px;
     }
 
     .back-link {
-      display: inline-block;
-      margin-bottom: 35px;
-      color: #168b83;
-      text-decoration: none;
-      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 23px;
     }
 
     .article-warning {
-      padding: 16px;
-      background: #eef7f6;
-      border-radius: 10px;
-      margin-top: 35px;
-      font-size: 14px;
+      padding: 14px;
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .reading-page {
+      width: calc(100% - 28px);
     }
 
-    .article-error {
-      padding: 25px;
-      background: #f6f8fb;
-      border-radius: 10px;
-      color: #536273;
+    .reading-page h1 {
+      font-size: 28px;
     }
-  </style>
+
+    .reading-content {
+      font-size: 14px;
+    }
+  }
+</style>
 </head>
 
 <body>
 
 <header class="site-header">
-  <div class="container header-inner">
+  <div class="container nav-wrap">
     <a href="index.html" class="logo">D<span>istwricked.</span></a>
 
     <nav class="main-nav">
